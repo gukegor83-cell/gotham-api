@@ -1,0 +1,338 @@
+{
+  "info": {
+    "name": "Готэм — примеры проверки API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "userId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Проверка соединения с базой",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Проверка соединения с базой\", () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().status).to.eql(\"ok\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Матрица 3×3 даёт сумму 20",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/matrix/off-diagonal-sum",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"matrix\": [\n    [\n      1,\n      2,\n      3\n    ],\n    [\n      4,\n      5,\n      6\n    ],\n    [\n      7,\n      8,\n      9\n    ]\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Матрица 3×3 даёт сумму 20\", () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().data.sum).to.eql(20);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Матрица 1×1 даёт сумму 0",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/matrix/off-diagonal-sum",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"matrix\": [\n    [\n      5\n    ]\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Матрица 1×1 даёт сумму 0\", () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().data.sum).to.eql(0);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Неквадратная матрица отклоняется",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/matrix/off-diagonal-sum",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"matrix\": [\n    [\n      1,\n      2\n    ],\n    [\n      3\n    ]\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Неквадратная матрица отклоняется\", () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Гость получает публичную сводку",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/incidents",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Гость получает публичную сводку\", () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().data).to.be.an(\"array\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Без входа профиль закрыт",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/account",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Без входа профиль закрыт\", () => {",
+              "  pm.response.to.have.status(401);",
+              "  pm.expect(pm.response.json().error.code).to.eql(\"UNAUTHORIZED\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Пользователь входит и получает идентификатор",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"novikova@gotham.example\",\n  \"password\": \"User12345!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Пользователь входит и получает идентификатор\", () => {",
+              "  pm.response.to.have.status(200);",
+              "  const account = pm.response.json().data;",
+              "  pm.expect(account.role).to.eql(\"USER\");",
+              "  pm.collectionVariables.set(\"userId\", account.id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "После входа доступен собственный профиль",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/account",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"После входа доступен собственный профиль\", () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().data.id).to.eql(pm.collectionVariables.get(\"userId\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Пользователю запрещён список операторов",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/operators",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Пользователю запрещён список операторов\", () => {",
+              "  pm.response.to.have.status(403);",
+              "  pm.expect(pm.response.json().error.code).to.eql(\"FORBIDDEN\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Пользователь выходит из учётной записи",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/auth/logout",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Пользователь выходит из учётной записи\", () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().data.loggedOut).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "После выхода доступ к профилю закрыт",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/account",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"После выхода доступ к профилю закрыт\", () => {",
+              "  pm.response.to.have.status(401);",
+              "  pm.expect(pm.response.json().error.code).to.eql(\"UNAUTHORIZED\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
