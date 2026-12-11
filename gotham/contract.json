@@ -1,0 +1,1444 @@
+{
+  "POST /api/v1/auth/login": {
+    "summary": "Авторизация",
+    "description": "Гость входит по email и паролю. Сервер включает флаг is_logged_in и возвращает данные учётной записи. Неподтверждённый email и заблокированная учётная запись внутрь не пускаются. Дальше клиент подставляет полученный data.id в заголовок X-User-Id.",
+    "access": "Гость",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Идентификатор учётной записи"
+        },
+        "email": {
+          "type": "string",
+          "description": "Email"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "ФИО"
+        },
+        "role": {
+          "type": "string",
+          "description": "USER, OPERATOR или ADMIN"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "fullName",
+        "role"
+      ],
+      "additionalProperties": false
+    },
+    "errors": {
+      "400": {
+        "VALIDATION_ERROR": "Нет email или пароля"
+      },
+      "401": {
+        "INVALID_CREDENTIALS": "Пара email и пароль не подошла"
+      },
+      "403": {
+        "EMAIL_NOT_CONFIRMED": "Email ещё не подтверждён",
+        "ACCOUNT_BLOCKED": "Учётная запись заблокирована",
+        "ALREADY_AUTHENTICATED": "В заголовке X-User-Id уже вошедшая учётная запись"
+      }
+    }
+  },
+  "POST /api/v1/auth/register": {
+    "summary": "Регистрация",
+    "description": "Гость создаёт учётную запись с ролью «Пользователь». Письмо никуда не уходит. После успеха клиент показывает, что без подтверждения email войти нельзя. Оператора и администратора так создать нельзя.",
+    "access": "Гость",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "accountId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Идентификатор новой учётной записи"
+        },
+        "email": {
+          "type": "string",
+          "description": "Нормализованный email"
+        }
+      },
+      "required": [
+        "accountId",
+        "email"
+      ],
+      "additionalProperties": false
+    },
+    "errors": {
+      "400": {
+        "VALIDATION_ERROR": "Пустое тело, неверный email или слабый пароль"
+      },
+      "403": {
+        "ALREADY_AUTHENTICATED": "В заголовке X-User-Id уже вошедшая учётная запись"
+      },
+      "409": {
+        "EMAIL_ALREADY_EXISTS": "Такой email уже зарегистрирован"
+      }
+    }
+  },
+  "POST /api/v1/auth/confirm-email": {
+    "summary": "Подтверждение email-а",
+    "description": "Гость ещё раз присылает тот же email, что указал при регистрации. Если учётная запись с этим адресом есть, сервер ставит email_confirmed = true.",
+    "access": "Гость",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "emailConfirmed": {
+          "type": "boolean",
+          "description": "true после нахождения учётной записи"
+        }
+      },
+      "required": [
+        "emailConfirmed"
+      ],
+      "additionalProperties": false
+    },
+    "errors": {
+      "400": {
+        "VALIDATION_ERROR": "Email пустой или неверного формата"
+      },
+      "403": {
+        "ALREADY_AUTHENTICATED": "В заголовке X-User-Id уже вошедшая учётная запись"
+      },
+      "404": {
+        "ACCOUNT_NOT_FOUND": "Учётной записи с таким email нет"
+      },
+      "409": {
+        "EMAIL_ALREADY_CONFIRMED": "Email уже был подтверждён"
+      }
+    }
+  },
+  "POST /api/v1/auth/password-reset": {
+    "summary": "Восстановление пароля",
+    "description": "Один запрос: email и новый пароль. Отдельной сессии, кода и письма нет. Пароль меняется, только если учётная запись есть и email уже подтверждён. Флаг is_logged_in снимается.",
+    "access": "Гость",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "passwordChanged": {
+          "type": "boolean",
+          "description": "true"
+        }
+      },
+      "required": [
+        "passwordChanged"
+      ],
+      "additionalProperties": false
+    },
+    "errors": {
+      "400": {
+        "VALIDATION_ERROR": "Слабый новый пароль или пустые поля"
+      },
+      "403": {
+        "EMAIL_NOT_CONFIRMED": "Email учётной записи не подтверждён",
+        "ALREADY_AUTHENTICATED": "В заголовке X-User-Id уже вошедшая учётная запись"
+      },
+      "404": {
+        "ACCOUNT_NOT_FOUND": "Учётной записи нет"
+      }
+    }
+  },
+  "GET /api/v1/account": {
+    "summary": "Данные своей учётной записи",
+    "description": "Возвращает профиль учётной записи из заголовка X-User-Id, если у неё включён is_logged_in. Пароль и его хэш не отдаются.",
+    "access": "Пользователь, Оператор, Администратор",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Идентификатор"
+        },
+        "email": {
+          "type": "string",
+          "description": "Email"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "ФИО"
+        },
+        "role": {
+          "type": "string",
+          "description": "USER, OPERATOR или ADMIN"
+        },
+        "emailConfirmed": {
+          "type": "boolean",
+          "description": "Признак подтверждения"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "fullName",
+        "role",
+        "emailConfirmed"
+      ],
+      "additionalProperties": false
+    },
+    "errors": {
+      "401": {
+        "UNAUTHORIZED": "Нет заголовка X-User-Id, учётной записи нет или флаг is_logged_in выключен"
+      }
+    }
+  },
+  "POST /api/v1/auth/logout": {
+    "summary": "Выход из учётной записи",
+    "description": "Снимает флаг is_logged_in у учётной записи из заголовка X-User-Id. Тело запроса пустое. Если флаг уже снят или заголовка нет, это ошибка.",
+    "access": "Пользователь, Оператор, Администратор",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "loggedOut": {
+          "type": "boolean",
+          "description": "true"
+        }
+      },
+      "required": [
+        "loggedOut"
+      ],
+      "additionalProperties": false
+    },
+    "errors": {
+      "401": {
+        "UNAUTHORIZED": "Нет заголовка X-User-Id, учётной записи нет или флаг is_logged_in выключен"
+      }
+    }
+  },
+  "GET /api/v1/incident-statuses": {
+    "summary": "Статусы происшествий",
+    "description": "Справочник статусов, отсортированный по sortOrder. Если статусов нет, возвращается пустой массив. Заголовок X-User-Id необязателен.",
+    "access": "Гость, Пользователь, Оператор, Администратор",
+    "schema": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Машинный код статуса"
+          },
+          "title": {
+            "type": "string",
+            "description": "Подпись для экрана"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "description": "Порядок в справочнике"
+          }
+        },
+        "required": [
+          "code",
+          "title",
+          "sortOrder"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "errors": {
+      "401": {
+        "UNAUTHORIZED": "Заголовок X-User-Id передан, но учётной записи нет или флаг is_logged_in выключен"
+      }
+    }
+  },
+  "GET /api/v1/danger-levels": {
+    "summary": "Уровни опасности",
+    "description": "Справочник уровней опасности вместе с весом, который участвует в расчёте рейтинга героя. Если уровней нет, возвращается пустой массив. Заголовок X-User-Id необязателен.",
+    "access": "Гость, Пользователь, Оператор, Администратор",
+    "schema": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Машинный код уровня"
+          },
+          "title": {
+            "type": "string",
+            "description": "Подпись для экрана"
+          },
+          "weight": {
+            "type": "integer",
+            "description": "Вес уровня в расчёте рейтинга"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "description": "Порядок в справочнике"
+          }
+        },
+        "required": [
+          "code",
+          "title",
+          "weight",
+          "sortOrder"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "errors": {
+      "401": {
+        "UNAUTHORIZED": "Заголовок X-User-Id передан, но учётной записи нет или флаг is_logged_in выключен"
+      }
+    }
+  },
+  "GET /api/v1/incidents": {
+    "summary": "Список происшествий",
+    "description": "Публичная сводка: происшествия от новых к старым. Описание в список не входит, оно есть только в карточке. Если происшествий нет, возвращается пустой массив. Заголовок X-User-Id необязателен.",
+    "access": "Гость, Пользователь, Оператор, Администратор",
+    "schema": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Идентификатор происшествия"
+          },
+          "title": {
+            "type": "string",
+            "description": "Название"
+          },
+          "district": {
+            "type": "string",
+            "description": "Район"
+          },
+          "dangerLevel": {
+            "type": "string",
+            "description": "Код уровня опасности"
+          },
+          "status": {
+            "type": "string",
+            "description": "Код статуса"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Дата добавления, UTC"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "district",
+          "dangerLevel",
+          "status",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "errors": {
+      "400": {
+        "VALIDATION_ERROR": "Неизвестный код статуса или уровня опасности в параметрах"
+      },
+      "401": {
+        "UNAUTHORIZED": "Заголовок X-User-Id передан, но учётной записи нет или флаг is_logged_in выключен"
+      }
+    }
+  },
+  "GET /api/v1/incidents/{incidentId}": {
+    "summary": "Одно происшествие (подробная карточка)",
+    "description": "Карточка с описанием и списком назначенных героев с результатом отклика. Если происшествия нет, возвращается пустой объект.",
+    "access": "Пользователь, Оператор, Администратор",
+    "schema": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Идентификатор"
+            },
+            "title": {
+              "type": "string",
+              "description": "Название"
+            },
+            "description": {
+              "type": "string",
+              "description": "Описание"
+            },
+            "district": {
+              "type": "string",
+              "description": "Район"
+            },
+            "dangerLevel": {
+              "type": "string",
+              "description": "Код уровня опасности"
+            },
+            "status": {
+              "type": "string",
+              "description": "Код статуса"
+            },
+            "createdBy": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Учётная запись, сообщившая о происшествии"
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Дата добавления"
+            },
+            "resolvedAt": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time",
+              "description": "Дата устранения, только для статуса RESOLVED"
+            },
+            "responses": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/IncidentResponse"
+              },
+              "description": "Отклики героев, формат как в методе 20 (может быть пустым)"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "description",
+            "district",
+            "dangerLevel",
+            "status",
+            "createdBy",
+            "createdAt",
+            "resolvedAt",
+            "responses"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "maxProperties": 0
+        }
+      ]
+    },
+    "errors": {
+      "400": {
+        "VALIDATION_ERROR": "Идентификатор не является UUID"
+      },
+      "401": {
+        "UNAUTHORIZED": "Нет заголовка X-User-Id, учётной записи нет или флаг is_logged_in выключен"
+      }
+    }
+  },
+  "POST /api/v1/incidents": {
+    "summary": "Создание происшествия",
+    "description": "Сообщение о происшествии. Статус всегда NEW, автором (createdBy) становится учётная запись из заголовка X-User-Id. Клиент не может задать статус сам.",
+    "access": "Пользователь, Оператор, Администратор",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Идентификатор нового происшествия"
+        },
+        "title": {
+          "type": "string",
+          "description": "Название"
+        },
+        "district": {
+          "type": "string",
+          "description": "Район"
+        },
+        "dangerLevel": {
+          "type": "string",
+          "description": "Код уровня опасности"
+        },
+        "status": {
+          "type": "string",
+          "description": "Всегда NEW"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Дата добавления"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "district",
+        "dangerLevel",
+        "status",
+        "createdAt"
+      ],
+      "additionalProperties": false
+    },
+    "errors": {
+      "400": {
+        "VALIDATION_ERROR": "Пустое поле, превышена длина или неизвестный код уровня опасности"
+      },
+      "401": {
+        "UNAUTHORIZED": "Нет заголовка X-User-Id, учётной записи нет или флаг is_logged_in выключен"
+      }
+    }
+  },
+  "PATCH /api/v1/incidents/{incidentId}": {
+    "summary": "Редактирование происшествия",
+    "description": "Частичное изменение: можно отправить только те поля, которые меняются, но не меньше одного. Статус этим методом не меняется (см. метод 14). Оператор и Администратор правят любое происшествие.",
+    "access": "Пользователь (только свои заявки в статусе NEW), Оператор, Администратор",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Идентификатор"
+        },
+        "title": {
+          "type": "string",
+          "description": "Название"
+        },
+        "description": {
+          "type": "string",
+          "description": "Описание"
+        },
+        "district": {
+          "type": "string",
+          "description": "Район"
+        },
+        "dangerLevel": {
+          "type": "string",
+          "description": "Код уровня опасности"
+        },
+        "status": {
+          "type": "string",
+          "description": "Код статуса"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Время изменения"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "district",
+        "dangerLevel",
+        "status",
+        "updatedAt"
+      ],
+      "additionalProperties": false
+    },
+    "errors": {
+      "400": {
+        "VALIDATION_ERROR": "Пустое тело, неверное значение поля или идентификатор не UUID"
+      },
+      "401": {
+        "UNAUTHORIZED": "Нет заголовка X-User-Id, учётной записи нет или флаг is_logged_in выключен"
+      },
+      "403": {
+        "FORBIDDEN": "Пользователь правит чужое происшествие"
+      },
+      "404": {
+        "NOT_FOUND": "Запрошенной записи нет"
+      },
+      "409": {
+        "INCIDENT_LOCKED": "Пользователь правит заявку, которая уже не в статусе NEW"
+      }
+    }
+  },
+  "DELETE /api/v1/incidents/{incidentId}": {
+    "summary": "Удаление происшествия",
+    "description": "Удаляет происшествие вместе с его откликами. Оператор удалять происшествия не может.",
+    "access": "Пользователь (только свои заявки в статусе NEW), Администратор",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "deleted": {
+          "type": "boolean",
+          "description": "true"
+        }
+      },
+      "required": [
+        "deleted"
+      ],
+      "additionalProperties": false
+    },
+    "errors": {
+      "400": {
+        "VALIDATION_ERROR": "Идентификатор не является UUID"
+      },
+      "401": {
+        "UNAUTHORIZED": "Нет заголовка X-User-Id, учётной записи нет или флаг is_logged_in выключен"
+      },
+      "403": {
+        "FORBIDDEN": "Оператор, либо Пользователь удаляет чужую заявку"
+      },
+      "404": {
+        "NOT_FOUND": "Запрошенной записи нет"
+      },
+      "409": {
+        "INCIDENT_LOCKED": "Пользователь удаляет заявку, которая уже не в статусе NEW"
+      }
+    }
+  },
+  "PATCH /api/v1/incidents/{incidentId}/status": {
+    "summary": "Изменение статуса происшествия",
+    "description": "Допустимые переходы: NEW → IN_PROGRESS, NEW → REJECTED, IN_PROGRESS → HERO_ON_SITE, IN_PROGRESS → REJECTED, HERO_ON_SITE → RESOLVED. Статусы RESOLVED и REJECTED конечные. В HERO_ON_SITE и RESOLVED можно перейти, только если на происшествие назначен хотя бы один герой. При переходе в RESOLVED сервер записывает resolved_at, при любом другом статусе оно пусто.",
+    "access": "Оператор, Администратор",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Идентификатор"
+        },
+        "status": {
+          "type": "string",
+          "description": "Новый статус"
+        },
+        "resolvedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "Время устранения, только для RESOLVED"
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "resolvedAt"
+      ],
+      "additionalProperties": false
+    },
+    "errors": {
+      "400": {
+        "VALIDATION_ERROR": "Неизвестный код статуса или идентификатор не UUID"
+      },
+      "401": {
+        "UNAUTHORIZED": "Нет заголовка X-User-Id, учётной записи нет или флаг is_logged_in выключен"
+      },
+      "403": {
+        "FORBIDDEN": "Роль учётной записи не допускает это действие"
+      },
+      "404": {
+        "NOT_FOUND": "Запрошенной записи нет"
+      },
+      "409": {
+        "INVALID_STATUS_TRANSITION": "Переход не входит в список допустимых",
+        "NO_HERO_ASSIGNED": "Переход в HERO_ON_SITE или RESOLVED без назначенных героев"
+      }
+    }
+  },
+  "GET /api/v1/heroes": {
+    "summary": "Список героев",
+    "description": "Список героев с рейтингом эффективности (см. раздел 1.3). Гость видит имя, специализацию и рейтинг; поле isAvailable возвращается только авторизованным. Если героев нет, возвращается пустой массив. Заголовок X-User-Id необязателен.",
+    "access": "Гость, Пользователь, Оператор, Администратор",
+    "schema": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Идентификатор героя"
+          },
+          "name": {
+            "type": "string",
+            "description": "Имя или псевдоним"
+          },
+          "specialization": {
+            "type": "string",
+            "description": "Специализация"
+          },
+          "rating": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Рейтинг эффективности, 0–100; null, если закрытых откликов нет"
+          },
+          "isAvailable": {
+            "type": "boolean",
+            "description": "Доступность; только для авторизованных"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "specialization",
+          "rating"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "errors": {
+      "401": {
+        "UNAUTHORIZED": "Заголовок X-User-Id передан, но учётной записи нет или флаг is_logged_in выключен"
+      }
+    }
+  },
+  "GET /api/v1/heroes/{heroId}": {
+    "summary": "Один герой (полный профиль)",
+    "description": "Полный профиль героя со статистикой по закрытым откликам (результат SUCCESS или FAILED). Если героя нет, возвращается пустой объект.",
+    "access": "Пользователь, Оператор, Администратор",
+    "schema": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Идентификатор"
+            },
+            "name": {
+              "type": "string",
+              "description": "Имя или псевдоним"
+            },
+            "specialization": {
+              "type": "string",
+              "description": "Специализация"
+            },
+            "isAvailable": {
+              "type": "boolean",
+              "description": "Доступность"
+            },
+            "rating": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Рейтинг эффективности"
+            },
+            "closedResponses": {
+              "type": "integer",
+              "description": "Закрытых откликов (SUCCESS и FAILED)"
+            },
+            "successfulResponses": {
+              "type": "integer",
+              "description": "Откликов с результатом SUCCESS"
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Дата добавления"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "specialization",
+            "isAvailable",
+            "rating",
+            "closedResponses",
+            "successfulResponses",
+            "createdAt"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "maxProperties": 0
+        }
+      ]
+    },
+    "errors": {
+      "400": {
+        "VALIDATION_ERROR": "Идентификатор не является UUID"
+      },
+      "401": {
+        "UNAUTHORIZED": "Нет заголовка X-User-Id, учётной записи нет или флаг is_logged_in выключен"
+      }
+    }
+  },
+  "POST /api/v1/heroes": {
+    "summary": "Создание героя",
+    "description": "Добавляет героя в базу. Рейтинг у нового героя null, пока у него нет закрытых откликов.",
+    "access": "Администратор",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Идентификатор героя"
+        },
+        "name": {
+          "type": "string",
+          "description": "Имя или псевдоним"
+        },
+        "specialization": {
+          "type": "string",
+          "description": "Специализация"
+        },
+        "isAvailable": {
+          "type": "boolean",
+          "description": "Доступность"
+        },
+        "rating": {
+          "type": "null",
+          "description": "У нового героя всегда null"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "specialization",
+        "isAvailable",
+        "rating"
+      ],
+      "additionalProperties": false
+    },
+    "errors": {
+      "400": {
+        "VALIDATION_ERROR": "Пустое поле или превышена длина"
+      },
+      "401": {
+        "UNAUTHORIZED": "Нет заголовка X-User-Id, учётной записи нет или флаг is_logged_in выключен"
+      },
+      "403": {
+        "FORBIDDEN": "Роль учётной записи не допускает это действие"
+      },
+      "409": {
+        "HERO_ALREADY_EXISTS": "Герой с таким именем уже есть"
+      }
+    }
+  },
+  "PATCH /api/v1/heroes/{heroId}": {
+    "summary": "Редактирование героя (доступность, специализация)",
+    "description": "Частичное изменение профиля, не меньше одного поля. Оператор меняет доступность и специализацию. Если Оператор присылает name, сервер отвечает 403 FORBIDDEN: имя меняет только Администратор.",
+    "access": "Оператор (только isAvailable и specialization), Администратор (все поля)",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Идентификатор героя"
+        },
+        "name": {
+          "type": "string",
+          "description": "Имя или псевдоним"
+        },
+        "specialization": {
+          "type": "string",
+          "description": "Специализация"
+        },
+        "isAvailable": {
+          "type": "boolean",
+          "description": "Доступность"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "specialization",
+        "isAvailable"
+      ],
+      "additionalProperties": false
+    },
+    "errors": {
+      "400": {
+        "VALIDATION_ERROR": "Пустое тело или неверное значение поля"
+      },
+      "401": {
+        "UNAUTHORIZED": "Нет заголовка X-User-Id, учётной записи нет или флаг is_logged_in выключен"
+      },
+      "403": {
+        "FORBIDDEN": "Роль не допускает действие, либо Оператор прислал name"
+      },
+      "404": {
+        "NOT_FOUND": "Запрошенной записи нет"
+      },
+      "409": {
+        "HERO_ALREADY_EXISTS": "Герой с таким именем уже есть"
+      }
+    }
+  },
+  "DELETE /api/v1/heroes/{heroId}": {
+    "summary": "Удаление героя",
+    "description": "Удаляет героя, у которого нет откликов. Героя с историей откликов удалить нельзя, чтобы не искажать рейтинги и историю происшествий; такого героя можно сделать недоступным (метод 18).",
+    "access": "Администратор",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "deleted": {
+          "type": "boolean",
+          "description": "true"
+        }
+      },
+      "required": [
+        "deleted"
+      ],
+      "additionalProperties": false
+    },
+    "errors": {
+      "400": {
+        "VALIDATION_ERROR": "Идентификатор не является UUID"
+      },
+      "401": {
+        "UNAUTHORIZED": "Нет заголовка X-User-Id, учётной записи нет или флаг is_logged_in выключен"
+      },
+      "403": {
+        "FORBIDDEN": "Роль учётной записи не допускает это действие"
+      },
+      "404": {
+        "NOT_FOUND": "Запрошенной записи нет"
+      },
+      "409": {
+        "HERO_HAS_RESPONSES": "У героя есть отклики на происшествия"
+      }
+    }
+  },
+  "GET /api/v1/incidents/{incidentId}/responses": {
+    "summary": "Список откликов по происшествию",
+    "description": "Герои, назначенные на происшествие, с результатом отклика. Если откликов нет, возвращается пустой массив.",
+    "access": "Пользователь, Оператор, Администратор",
+    "schema": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Идентификатор отклика"
+          },
+          "hero": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "description": "Герой: id и name"
+          },
+          "result": {
+            "type": "string",
+            "description": "IN_PROGRESS, SUCCESS или FAILED"
+          },
+          "report": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Отчёт о результате"
+          },
+          "assignedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Когда назначен"
+          },
+          "finishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Когда отклик закрыт"
+          }
+        },
+        "required": [
+          "id",
+          "hero",
+          "result",
+          "report",
+          "assignedAt",
+          "finishedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "errors": {
+      "400": {
+        "VALIDATION_ERROR": "Идентификатор не является UUID"
+      },
+      "401": {
+        "UNAUTHORIZED": "Нет заголовка X-User-Id, учётной записи нет или флаг is_logged_in выключен"
+      },
+      "404": {
+        "NOT_FOUND": "Запрошенной записи нет"
+      }
+    }
+  },
+  "POST /api/v1/incidents/{incidentId}/responses": {
+    "summary": "Назначение героя на происшествие (создание отклика)",
+    "description": "Создаёт отклик с результатом IN_PROGRESS и помечает героя недоступным (is_available = false). Назначить можно только доступного героя на происшествие, которое не закрыто (не RESOLVED и не REJECTED). Одного героя нельзя назначить на одно происшествие дважды.",
+    "access": "Оператор, Администратор",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Идентификатор отклика"
+        },
+        "hero": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "description": "Герой: id и name"
+        },
+        "result": {
+          "type": "string",
+          "description": "Всегда IN_PROGRESS"
+        },
+        "report": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Комментарий"
+        },
+        "assignedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Когда назначен"
+        },
+        "finishedAt": {
+          "type": "null",
+          "description": "У нового отклика всегда null"
+        }
+      },
+      "required": [
+        "id",
+        "hero",
+        "result",
+        "report",
+        "assignedAt",
+        "finishedAt"
+      ],
+      "additionalProperties": false
+    },
+    "errors": {
+      "400": {
+        "VALIDATION_ERROR": "Нет heroId, неверный UUID или слишком длинный report"
+      },
+      "401": {
+        "UNAUTHORIZED": "Нет заголовка X-User-Id, учётной записи нет или флаг is_logged_in выключен"
+      },
+      "403": {
+        "FORBIDDEN": "Роль учётной записи не допускает это действие"
+      },
+      "404": {
+        "NOT_FOUND": "Нет происшествия или героя"
+      },
+      "409": {
+        "INCIDENT_CLOSED": "Происшествие в статусе RESOLVED или REJECTED",
+        "HERO_UNAVAILABLE": "У героя is_available = false",
+        "HERO_ALREADY_ASSIGNED": "Герой уже назначен на это происшествие"
+      }
+    }
+  },
+  "PATCH /api/v1/incidents/{incidentId}/responses/{responseId}": {
+    "summary": "Редактирование отклика (+ результат)",
+    "description": "Частичное изменение отклика, не меньше одного поля. При переходе result в SUCCESS или FAILED сервер записывает finished_at, а если у героя нет других активных откликов, возвращает ему is_available = true. При возврате в IN_PROGRESS finished_at очищается, герой снова становится недоступным.",
+    "access": "Оператор, Администратор",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Идентификатор отклика"
+        },
+        "result": {
+          "type": "string",
+          "description": "Результат"
+        },
+        "report": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Отчёт"
+        },
+        "finishedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "Когда отклик закрыт"
+        }
+      },
+      "required": [
+        "id",
+        "result",
+        "report",
+        "finishedAt"
+      ],
+      "additionalProperties": false
+    },
+    "errors": {
+      "400": {
+        "VALIDATION_ERROR": "Пустое тело или неверное значение поля"
+      },
+      "401": {
+        "UNAUTHORIZED": "Нет заголовка X-User-Id, учётной записи нет или флаг is_logged_in выключен"
+      },
+      "403": {
+        "FORBIDDEN": "Роль учётной записи не допускает это действие"
+      },
+      "404": {
+        "NOT_FOUND": "Нет происшествия или отклика, либо отклик относится к другому происшествию"
+      }
+    }
+  },
+  "DELETE /api/v1/incidents/{incidentId}/responses/{responseId}": {
+    "summary": "Снятие героя с происшествия (удаление отклика)",
+    "description": "Удаляет отклик. Если он был активным (IN_PROGRESS) и других активных откликов у героя нет, герой снова становится доступным.",
+    "access": "Оператор, Администратор",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "deleted": {
+          "type": "boolean",
+          "description": "true"
+        }
+      },
+      "required": [
+        "deleted"
+      ],
+      "additionalProperties": false
+    },
+    "errors": {
+      "400": {
+        "VALIDATION_ERROR": "Идентификатор не является UUID"
+      },
+      "401": {
+        "UNAUTHORIZED": "Нет заголовка X-User-Id, учётной записи нет или флаг is_logged_in выключен"
+      },
+      "403": {
+        "FORBIDDEN": "Роль учётной записи не допускает это действие"
+      },
+      "404": {
+        "NOT_FOUND": "Нет происшествия или отклика, либо отклик относится к другому происшествию"
+      }
+    }
+  },
+  "PATCH /api/v1/users/{userId}": {
+    "summary": "Редактирование данных Пользователей (ФИО)",
+    "description": "Меняет ФИО учётной записи с ролью «Пользователь». Учётные записи Операторов и Администраторов этим методом не редактируются: для Операторов есть метод 28.",
+    "access": "Оператор, Администратор",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Идентификатор"
+        },
+        "email": {
+          "type": "string",
+          "description": "Email"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "ФИО"
+        },
+        "role": {
+          "type": "string",
+          "description": "Всегда USER"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "fullName",
+        "role"
+      ],
+      "additionalProperties": false
+    },
+    "errors": {
+      "400": {
+        "VALIDATION_ERROR": "Пустое ФИО или идентификатор не UUID"
+      },
+      "401": {
+        "UNAUTHORIZED": "Нет заголовка X-User-Id, учётной записи нет или флаг is_logged_in выключен"
+      },
+      "403": {
+        "FORBIDDEN": "Роль не допускает действие, либо целевая запись не Пользователь"
+      },
+      "404": {
+        "NOT_FOUND": "Запрошенной записи нет"
+      }
+    }
+  },
+  "GET /api/v1/operators": {
+    "summary": "Список Операторов",
+    "description": "Все учётные записи с ролью «Оператор», включая заблокированные. Если Операторов нет, возвращается пустой массив.",
+    "access": "Администратор",
+    "schema": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Идентификатор"
+          },
+          "email": {
+            "type": "string",
+            "description": "Email"
+          },
+          "fullName": {
+            "type": "string",
+            "description": "ФИО"
+          },
+          "isBlocked": {
+            "type": "boolean",
+            "description": "Признак блокировки"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Дата создания"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "fullName",
+          "isBlocked",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "errors": {
+      "401": {
+        "UNAUTHORIZED": "Нет заголовка X-User-Id, учётной записи нет или флаг is_logged_in выключен"
+      },
+      "403": {
+        "FORBIDDEN": "Роль учётной записи не допускает это действие"
+      }
+    }
+  },
+  "GET /api/v1/operators/{operatorId}": {
+    "summary": "Один Оператор",
+    "description": "Данные одного Оператора. Если Оператора с таким идентификатором нет, возвращается пустой объект.",
+    "access": "Администратор",
+    "schema": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Идентификатор"
+            },
+            "email": {
+              "type": "string",
+              "description": "Email"
+            },
+            "fullName": {
+              "type": "string",
+              "description": "ФИО"
+            },
+            "emailConfirmed": {
+              "type": "boolean",
+              "description": "Признак подтверждения"
+            },
+            "isBlocked": {
+              "type": "boolean",
+              "description": "Признак блокировки"
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Дата создания"
+            }
+          },
+          "required": [
+            "id",
+            "email",
+            "fullName",
+            "emailConfirmed",
+            "isBlocked",
+            "createdAt"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "maxProperties": 0
+        }
+      ]
+    },
+    "errors": {
+      "400": {
+        "VALIDATION_ERROR": "Идентификатор не является UUID"
+      },
+      "401": {
+        "UNAUTHORIZED": "Нет заголовка X-User-Id, учётной записи нет или флаг is_logged_in выключен"
+      },
+      "403": {
+        "FORBIDDEN": "Роль учётной записи не допускает это действие"
+      }
+    }
+  },
+  "POST /api/v1/operators": {
+    "summary": "Создание Оператора",
+    "description": "Администратор заводит Оператора. Email у такой учётной записи сразу считается подтверждённым (email_confirmed = true), поэтому Оператор может войти сразу.",
+    "access": "Администратор",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Идентификатор"
+        },
+        "email": {
+          "type": "string",
+          "description": "Email"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "ФИО"
+        },
+        "role": {
+          "type": "string",
+          "description": "Всегда OPERATOR"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "fullName",
+        "role"
+      ],
+      "additionalProperties": false
+    },
+    "errors": {
+      "400": {
+        "VALIDATION_ERROR": "Неверный email, слабый пароль или пустое ФИО"
+      },
+      "401": {
+        "UNAUTHORIZED": "Нет заголовка X-User-Id, учётной записи нет или флаг is_logged_in выключен"
+      },
+      "403": {
+        "FORBIDDEN": "Роль учётной записи не допускает это действие"
+      },
+      "409": {
+        "EMAIL_ALREADY_EXISTS": "Такой email уже зарегистрирован"
+      }
+    }
+  },
+  "PATCH /api/v1/operators/{operatorId}": {
+    "summary": "Редактирование Оператора",
+    "description": "Частичное изменение данных Оператора, не меньше одного поля. Блокировка выполняется отдельным методом 29.",
+    "access": "Администратор",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Идентификатор"
+        },
+        "email": {
+          "type": "string",
+          "description": "Email"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "ФИО"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "fullName"
+      ],
+      "additionalProperties": false
+    },
+    "errors": {
+      "400": {
+        "VALIDATION_ERROR": "Пустое тело или неверное значение поля"
+      },
+      "401": {
+        "UNAUTHORIZED": "Нет заголовка X-User-Id, учётной записи нет или флаг is_logged_in выключен"
+      },
+      "403": {
+        "FORBIDDEN": "Роль учётной записи не допускает это действие"
+      },
+      "404": {
+        "NOT_FOUND": "Запрошенной записи нет"
+      },
+      "409": {
+        "EMAIL_ALREADY_EXISTS": "Такой email уже зарегистрирован"
+      }
+    }
+  },
+  "PATCH /api/v1/operators/{operatorId}/block": {
+    "summary": "Блокировка / разблокировка Оператора",
+    "description": "Блокирует или разблокирует Оператора. При блокировке сервер сбрасывает is_logged_in, и заблокированный Оператор сразу теряет доступ к защищённым методам.",
+    "access": "Администратор",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Идентификатор"
+        },
+        "isBlocked": {
+          "type": "boolean",
+          "description": "Новое значение признака"
+        }
+      },
+      "required": [
+        "id",
+        "isBlocked"
+      ],
+      "additionalProperties": false
+    },
+    "errors": {
+      "400": {
+        "VALIDATION_ERROR": "Нет isBlocked или он не boolean"
+      },
+      "401": {
+        "UNAUTHORIZED": "Нет заголовка X-User-Id, учётной записи нет или флаг is_logged_in выключен"
+      },
+      "403": {
+        "FORBIDDEN": "Роль учётной записи не допускает это действие"
+      },
+      "404": {
+        "NOT_FOUND": "Запрошенной записи нет"
+      }
+    }
+  }
+}
