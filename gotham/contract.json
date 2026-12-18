@@ -1,0 +1,512 @@
+{
+  "POST /api/v1/auth/register": {
+    "title": "Регистрация",
+    "access": "гость",
+    "fields": [
+      "accountId",
+      "email"
+    ],
+    "multiple": false,
+    "errors": [
+      "EMAIL_ALREADY_EXISTS"
+    ]
+  },
+  "POST /api/v1/auth/confirm-email": {
+    "title": "Подтверждение email",
+    "access": "гость",
+    "fields": [
+      "emailConfirmed"
+    ],
+    "multiple": false,
+    "errors": [
+      "ACCOUNT_NOT_FOUND",
+      "EMAIL_ALREADY_CONFIRMED"
+    ]
+  },
+  "POST /api/v1/auth/login": {
+    "title": "Авторизация",
+    "access": "гость",
+    "fields": [
+      "id",
+      "email",
+      "fullName",
+      "phone",
+      "role"
+    ],
+    "multiple": false,
+    "errors": [
+      "ACCOUNT_BLOCKED",
+      "EMAIL_NOT_CONFIRMED",
+      "INVALID_CREDENTIALS"
+    ]
+  },
+  "POST /api/v1/auth/password-reset": {
+    "title": "Восстановление пароля",
+    "access": "гость",
+    "fields": [
+      "passwordChanged"
+    ],
+    "multiple": false,
+    "errors": [
+      "ACCOUNT_NOT_FOUND",
+      "EMAIL_NOT_CONFIRMED"
+    ]
+  },
+  "GET /api/v1/account": {
+    "title": "Просмотр своего профиля",
+    "access": "покупатель, оператор и администратор",
+    "fields": [
+      "id",
+      "email",
+      "fullName",
+      "phone",
+      "role",
+      "emailConfirmed",
+      "isBlocked",
+      "createdAt",
+      "updatedAt"
+    ],
+    "multiple": false,
+    "errors": []
+  },
+  "POST /api/v1/auth/logout": {
+    "title": "Выход из системы",
+    "access": "покупатель, оператор и администратор",
+    "fields": [
+      "loggedOut"
+    ],
+    "multiple": false,
+    "errors": []
+  },
+  "GET /api/v1/products": {
+    "title": "Список товаров",
+    "access": "все роли, включая гостя",
+    "fields": [
+      "id",
+      "sku",
+      "name",
+      "category",
+      "manufacturer",
+      "characteristics",
+      "price",
+      "available",
+      "createdAt",
+      "updatedAt"
+    ],
+    "multiple": true,
+    "errors": [
+      "VALIDATION_ERROR"
+    ]
+  },
+  "GET /api/v1/products/{id}": {
+    "title": "Просмотр карточки товара",
+    "access": "все роли, включая гостя",
+    "fields": [
+      "id",
+      "sku",
+      "name",
+      "category",
+      "manufacturer",
+      "characteristics",
+      "price",
+      "available",
+      "createdAt",
+      "updatedAt"
+    ],
+    "multiple": false,
+    "errors": [
+      "PRODUCT_NOT_FOUND"
+    ]
+  },
+  "POST /api/v1/products": {
+    "title": "Создание товара",
+    "access": "оператор и администратор",
+    "fields": [
+      "id",
+      "sku",
+      "name",
+      "category",
+      "manufacturer",
+      "characteristics",
+      "price",
+      "available",
+      "createdAt",
+      "updatedAt"
+    ],
+    "multiple": false,
+    "errors": [
+      "SKU_ALREADY_EXISTS"
+    ]
+  },
+  "PATCH /api/v1/products/{id}": {
+    "title": "Редактирование товара",
+    "access": "оператор и администратор",
+    "fields": [
+      "id",
+      "sku",
+      "name",
+      "category",
+      "manufacturer",
+      "characteristics",
+      "price",
+      "available",
+      "createdAt",
+      "updatedAt"
+    ],
+    "multiple": false,
+    "errors": [
+      "PRODUCT_NOT_FOUND",
+      "SKU_ALREADY_EXISTS"
+    ]
+  },
+  "DELETE /api/v1/products/{id}": {
+    "title": "Удаление товара",
+    "access": "администратор",
+    "fields": [
+      "deleted"
+    ],
+    "multiple": false,
+    "errors": [
+      "PRODUCT_IN_USE",
+      "PRODUCT_NOT_FOUND"
+    ]
+  },
+  "GET /api/v1/orders": {
+    "title": "Список заказов",
+    "access": "покупатель, оператор и администратор",
+    "fields": [
+      "id",
+      "buyerId",
+      "recipientName",
+      "recipientPhone",
+      "items",
+      "total",
+      "status",
+      "createdAt",
+      "updatedAt"
+    ],
+    "multiple": true,
+    "errors": [
+      "VALIDATION_ERROR"
+    ]
+  },
+  "GET /api/v1/orders/{id}": {
+    "title": "Просмотр заказа",
+    "access": "покупатель, оператор и администратор",
+    "fields": [
+      "id",
+      "buyerId",
+      "recipientName",
+      "recipientPhone",
+      "items",
+      "total",
+      "status",
+      "createdAt",
+      "updatedAt"
+    ],
+    "multiple": false,
+    "errors": [
+      "ORDER_NOT_FOUND"
+    ]
+  },
+  "POST /api/v1/orders": {
+    "title": "Создание заказа",
+    "access": "покупатель",
+    "fields": [
+      "id",
+      "buyerId",
+      "recipientName",
+      "recipientPhone",
+      "items",
+      "total",
+      "status",
+      "createdAt",
+      "updatedAt"
+    ],
+    "multiple": false,
+    "errors": [
+      "PRODUCT_NOT_FOUND",
+      "PRODUCT_UNAVAILABLE"
+    ]
+  },
+  "PATCH /api/v1/orders/{id}": {
+    "title": "Редактирование заказа",
+    "access": "покупатель, оператор и администратор",
+    "fields": [
+      "id",
+      "buyerId",
+      "recipientName",
+      "recipientPhone",
+      "items",
+      "total",
+      "status",
+      "createdAt",
+      "updatedAt"
+    ],
+    "multiple": false,
+    "errors": [
+      "INVALID_STATUS",
+      "ORDER_NOT_FOUND",
+      "PRODUCT_NOT_FOUND",
+      "PRODUCT_UNAVAILABLE"
+    ]
+  },
+  "DELETE /api/v1/orders/{id}": {
+    "title": "Удаление заказа",
+    "access": "покупатель и администратор",
+    "fields": [
+      "deleted"
+    ],
+    "multiple": false,
+    "errors": [
+      "INVALID_STATUS",
+      "ORDER_NOT_FOUND"
+    ]
+  },
+  "PATCH /api/v1/orders/{id}/status": {
+    "title": "Изменение статуса заказа",
+    "access": "покупатель, оператор и администратор",
+    "fields": [
+      "id",
+      "buyerId",
+      "recipientName",
+      "recipientPhone",
+      "items",
+      "total",
+      "status",
+      "createdAt",
+      "updatedAt"
+    ],
+    "multiple": false,
+    "errors": [
+      "INVALID_STATUS",
+      "ORDER_NOT_FOUND"
+    ]
+  },
+  "GET /api/v1/invoices": {
+    "title": "Список накладных",
+    "access": "покупатель, оператор и администратор",
+    "fields": [
+      "id",
+      "orderId",
+      "number",
+      "date",
+      "recipientName",
+      "recipientPhone",
+      "items",
+      "total",
+      "status",
+      "cancelReason",
+      "createdAt",
+      "updatedAt"
+    ],
+    "multiple": true,
+    "errors": [
+      "VALIDATION_ERROR"
+    ]
+  },
+  "GET /api/v1/invoices/{id}": {
+    "title": "Просмотр накладной",
+    "access": "покупатель, оператор и администратор",
+    "fields": [
+      "id",
+      "orderId",
+      "number",
+      "date",
+      "recipientName",
+      "recipientPhone",
+      "items",
+      "total",
+      "status",
+      "cancelReason",
+      "createdAt",
+      "updatedAt"
+    ],
+    "multiple": false,
+    "errors": [
+      "INVOICE_NOT_FOUND"
+    ]
+  },
+  "POST /api/v1/invoices": {
+    "title": "Создание черновика накладной",
+    "access": "оператор и администратор",
+    "fields": [
+      "id",
+      "orderId",
+      "number",
+      "date",
+      "recipientName",
+      "recipientPhone",
+      "items",
+      "total",
+      "status",
+      "cancelReason",
+      "createdAt",
+      "updatedAt"
+    ],
+    "multiple": false,
+    "errors": [
+      "INVALID_STATUS",
+      "INVOICE_ALREADY_EXISTS",
+      "INVOICE_NUMBER_EXISTS",
+      "ORDER_NOT_FOUND"
+    ]
+  },
+  "PATCH /api/v1/invoices/{id}": {
+    "title": "Изменение черновика накладной",
+    "access": "оператор и администратор",
+    "fields": [
+      "id",
+      "orderId",
+      "number",
+      "date",
+      "recipientName",
+      "recipientPhone",
+      "items",
+      "total",
+      "status",
+      "cancelReason",
+      "createdAt",
+      "updatedAt"
+    ],
+    "multiple": false,
+    "errors": [
+      "INVALID_STATUS",
+      "INVOICE_NOT_FOUND",
+      "INVOICE_NUMBER_EXISTS"
+    ]
+  },
+  "DELETE /api/v1/invoices/{id}": {
+    "title": "Удаление черновика накладной",
+    "access": "администратор",
+    "fields": [
+      "deleted"
+    ],
+    "multiple": false,
+    "errors": [
+      "INVALID_STATUS",
+      "INVOICE_NOT_FOUND"
+    ]
+  },
+  "POST /api/v1/invoices/{id}/issue": {
+    "title": "Оформление накладной",
+    "access": "оператор и администратор",
+    "fields": [
+      "id",
+      "orderId",
+      "number",
+      "date",
+      "recipientName",
+      "recipientPhone",
+      "items",
+      "total",
+      "status",
+      "cancelReason",
+      "createdAt",
+      "updatedAt"
+    ],
+    "multiple": false,
+    "errors": [
+      "INVALID_STATUS",
+      "INVOICE_NOT_FOUND",
+      "ORDER_NOT_FOUND"
+    ]
+  },
+  "POST /api/v1/invoices/{id}/cancel": {
+    "title": "Отмена накладной",
+    "access": "администратор",
+    "fields": [
+      "id",
+      "orderId",
+      "number",
+      "date",
+      "recipientName",
+      "recipientPhone",
+      "items",
+      "total",
+      "status",
+      "cancelReason",
+      "createdAt",
+      "updatedAt"
+    ],
+    "multiple": false,
+    "errors": [
+      "INVALID_STATUS",
+      "INVOICE_NOT_FOUND"
+    ]
+  },
+  "GET /api/v1/operators": {
+    "title": "Список операторов",
+    "access": "администратор",
+    "fields": [
+      "id",
+      "email",
+      "fullName",
+      "phone",
+      "role",
+      "emailConfirmed",
+      "isBlocked",
+      "createdAt",
+      "updatedAt"
+    ],
+    "multiple": true,
+    "errors": []
+  },
+  "GET /api/v1/operators/{id}": {
+    "title": "Просмотр профиля оператора",
+    "access": "администратор",
+    "fields": [
+      "id",
+      "email",
+      "fullName",
+      "phone",
+      "role",
+      "emailConfirmed",
+      "isBlocked",
+      "createdAt",
+      "updatedAt"
+    ],
+    "multiple": false,
+    "errors": [
+      "OPERATOR_NOT_FOUND"
+    ]
+  },
+  "POST /api/v1/operators": {
+    "title": "Создание оператора",
+    "access": "администратор",
+    "fields": [
+      "id",
+      "email",
+      "fullName",
+      "phone",
+      "role",
+      "emailConfirmed",
+      "isBlocked",
+      "createdAt",
+      "updatedAt"
+    ],
+    "multiple": false,
+    "errors": [
+      "EMAIL_ALREADY_EXISTS"
+    ]
+  },
+  "PATCH /api/v1/operators/{id}": {
+    "title": "Редактирование оператора",
+    "access": "администратор",
+    "fields": [
+      "id",
+      "email",
+      "fullName",
+      "phone",
+      "role",
+      "emailConfirmed",
+      "isBlocked",
+      "createdAt",
+      "updatedAt"
+    ],
+    "multiple": false,
+    "errors": [
+      "OPERATOR_NOT_FOUND"
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+CREATE DATABASE pc_shop_3nf ENCODING 'UTF8' TEMPLATE template0;
